@@ -1,0 +1,30 @@
+import tkinter as tk
+root = tk.Tk()
+root.state('zoomed')
+root.title("制御パネル")
+canvas = tk.Canvas(root, bg="#444444", width=1920, height=1080)
+canvas.pack()
+canvas.create_rectangle(50, 44, 450, 888, fill="#222222", width=0)
+
+font_style = ("Bahnschrift Light Condensed", 35)
+
+texts = ["B7","B6","B5","B4","B3","B2","B1","N","P1","P2","P3","P4"]
+
+for i, text in enumerate(texts):
+    label = tk.Label(root, fg="#ffffff",bg="#222222", text=text, font=font_style)
+    label.place(x=250, y=80 + i * 70, anchor="center")
+
+canvas.create_rectangle(50, 46, 450, 115, outline="#ffffff", width=5, tag="cursor")
+def key_event(e):
+    key = e.keysym
+    x1, y1, x2, y2 = canvas.coords("cursor")
+    if key == "w" and y1>60:
+        y1 -= 70
+        y2 -= 70
+    if key == "s" and y1<780:
+        y1 += 70
+        y2 += 70
+    canvas.coords("cursor", x1, y1, x2, y2)
+
+root.bind("<KeyPress>", key_event)
+root.mainloop()
