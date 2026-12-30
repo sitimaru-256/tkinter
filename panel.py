@@ -62,20 +62,31 @@ def connect_serial():
     global ser
     port = port_val.get()
     if not port:
-        messagebox.showerror("警告", "シリアルポートが選択されていません")
-    else:
+        messagebox.showwarning("警告", "シリアルポートが選択されていません")
+        return
+    if ser is not None and ser.is_open:
+        messagebox.showwarning("警告", "すでに接続されています")
+        return
+    try:
         ser = serial.Serial(
-            port = port_val.get(),
+            port=port,
             baudrate=115200,
             timeout=0.05
         )
-        messagebox.showerror("", "接続しました")
+        messagebox.showinfo("", "接続しました")
+    except serial.SerialException as e:
+        messagebox.showerror("接続エラー", str(e))
 
 def disconnect_serial():
     global ser
-    if ser is not None and ser.is_open:
+    if ser is None or not ser.is_open:
+        messagebox.showwarning("警告", "接続されていません")
+        return
+    try:
         ser.close()
-        messagebox.showerror("", "切断しました")
+        messagebox.showinfo("", "切断しました")
+    except serial.SerialException as e:
+        messagebox.showerror("切断エラー", str(e))
 
 port_val = tk.StringVar(root)
 port_menu = tk.OptionMenu(root, port_val, '')
