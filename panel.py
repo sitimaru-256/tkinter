@@ -1,6 +1,8 @@
 import tkinter as tk
+import tkinter.messagebox as messagebox
 import serial.tools.list_ports
 import serial
+ser = None
 
 root = tk.Tk()
 root.state('zoomed')
@@ -56,9 +58,32 @@ def refresh_serial_ports():
     for port_name in port_names:
         port_menu["menu"].add_command(label=port_name, command=tk._setit(port_val, port_name))
 
+def connect_serial():
+    global ser
+    port = port_val.get()
+    if not port:
+        messagebox.showerror("警告", "シリアルポートが選択されていません")
+    else:
+        ser = serial.Serial(
+            port = port_val.get(),
+            baudrate=115200,
+            timeout=0.05
+        )
+        messagebox.showerror("", "接続しました")
+
+def disconnect_serial():
+    global ser
+    if ser is not None and ser.is_open:
+        ser.close()
+        messagebox.showerror("", "切断しました")
+
 port_val = tk.StringVar(root)
 port_menu = tk.OptionMenu(root, port_val, '')
 port_menu.place(x=0, y=0)
+connect_button = tk.Button(root, text="接続", command=connect_serial)
+connect_button.place(x=78, y=0)
+disconnect_button = tk.Button(root, text="切断", command=disconnect_serial)
+disconnect_button.place(x=113, y=0)
 port_menu["menu"].configure(postcommand=refresh_serial_ports)
 
 root.bind("<KeyPress>", key_event)
