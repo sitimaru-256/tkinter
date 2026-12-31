@@ -2,7 +2,9 @@ import tkinter as tk
 import tkinter.messagebox as messagebox
 import serial.tools.list_ports
 import serial
+import struct
 ser = None
+notch = -7
 
 root = tk.Tk()
 root.state('zoomed')
@@ -31,6 +33,13 @@ label = tk.Label(root, fg="#ffffff",bg="#444444", text="変調波周波数", fon
 label.place(x=800, y=600, anchor="center")
 
 font_style = ("Verdana", 70)
+rotation_label = tk.Label(root, fg="#ffffff",bg="#444444", text=f"0", font=font_style)
+rotation_label.place(x=1350, y=200, anchor="e")
+voltage_label = tk.Label(root, fg="#ffffff",bg="#444444", text=f"0.0", font=font_style)
+voltage_label.place(x=1350, y=400, anchor="e")
+frq_label = tk.Label(root, fg="#ffffff",bg="#444444", text=f"0.0", font=font_style)
+frq_label.place(x=1350, y=600, anchor="e")
+
 label = tk.Label(root, fg="#ffffff",bg="#444444", text="rpm", font=font_style)
 label.place(x=1500, y=200, anchor="center")
 label = tk.Label(root, fg="#ffffff",bg="#444444", text="%", font=font_style)
@@ -39,15 +48,21 @@ label = tk.Label(root, fg="#ffffff",bg="#444444", text="Hz", font=font_style)
 label.place(x=1500, y=600, anchor="center")
 
 def key_event(e):
+    global notch
     key = e.keysym
     x1, y1, x2, y2 = canvas.coords("cursor")
     if key == "w" and y1>60:
         y1 -= 70
         y2 -= 70
+        notch -= 1
     if key == "s" and y1<780:
         y1 += 70
         y2 += 70
+        notch += 1
     canvas.coords("cursor", x1, y1, x2, y2)
+    if ser is not None and ser.is_open:
+        trans_data = struct.pack('<f', notch)
+        ser.write(trans_data)
 
 def refresh_serial_ports():
     global port_val
@@ -74,6 +89,7 @@ def connect_serial():
             timeout=0.05
         )
         messagebox.showinfo("", "接続しました")
+        receive_data()
     except serial.SerialException as e:
         messagebox.showerror("接続エラー", str(e))
 
@@ -87,6 +103,16 @@ def disconnect_serial():
         messagebox.showinfo("", "切断しました")
     except serial.SerialException as e:
         messagebox.showerror("切断エラー", str(e))
+
+def receive_data():
+    global ser
+    if ser.in_waiting >= 12:
+        data = ser.read(12)
+        rotation, voltage, frq = struct.unpack('<fff', data)
+        rotation_label.config(text=f"{rotation:.0f}")
+        voltage_label.config(text=f"{voltage:.1f}")
+        frq_label.config(text=f"{frq:.1f}")
+    root.after(50, receive_data)
 
 port_val = tk.StringVar(root)
 port_menu = tk.OptionMenu(root, port_val, '')
